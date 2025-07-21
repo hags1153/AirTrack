@@ -1,0 +1,7 @@
+ICAO24,Callsign,Airline,Origin,Destination,Origin Country,Altitude,Velocity,Latitude,Longitude,Distance,Direction,Vertical Rate,On Ground,Scheduled Departure,Actual Departure,Scheduled Arrival,Aircraft Type
+a51e3b,N429NA  ,Unknown,Private,Private,United States,358.14 ft,32.7,32.8041,-97.1532,4.4 NM,NW,-8.13,False,N/A,N/A,N/A,N/A
+a08a1a,AAL1939 ,American,Private,Private,United States,1973.58 ft,137.4,32.7258,-97.1373,3.2 NM,SW,9.75,False,N/A,N/A,N/A,N/A
+abc649,AAL2512 ,American,Private,Private,United States,1432.56 ft,133.77,32.7692,-97.0312,2.9 NM,E,14.31,False,N/A,N/A,N/A,N/A
+a4dc08,N412EX  ,Unknown,Private,Private,United States,220.98 ft,42.19,32.798,-97.137,3.5 NM,NW,-0.33,False,N/A,N/A,N/A,N/A
+ac03ee,ASH6160 ,Unknown,Private,Private,United States,2072.64 ft,136.08,32.7106,-97.0286,4.1 NM,SE,12.68,False,N/A,N/A,N/A,N/A
+a209b9,ENY3382 ,Envoy,Private,Private,United States,1325.88 ft,127.08,32.7831,-97.0529,2.3 NM,NE,13.66,False,N/A,N/A,N/A,N/A

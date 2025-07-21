@@ -1,0 +1,8 @@
+ICAO24,Callsign,Airline,Origin,Destination,Origin Country,Altitude,Velocity,Latitude,Longitude,Distance,Direction,Vertical Rate,On Ground,Scheduled Departure,Actual Departure,Scheduled Arrival,Aircraft Type
+a51e3b,N429NA  ,Unknown,Private,Private,United States,373.38 ft,33.02,32.8042,-97.1524,4.3 NM,NW,-4.55,False,N/A,N/A,N/A,N/A
+a4dc08,N412EX  ,Unknown,Private,Private,United States,220.98 ft,42.19,32.798,-97.137,3.5 NM,NW,-0.33,False,N/A,N/A,N/A,N/A
+a37da1,ENY4077 ,Envoy,Private,Private,United States,822.96 ft,108.58,32.8327,-97.0524,4.9 NM,N,11.38,False,N/A,N/A,N/A,N/A
+a51e3b,N429NA  ,Unknown,Private,Private,United States,266.70 ft,31.39,32.8001,-97.15,4.1 NM,NW,-8.78,False,N/A,N/A,N/A,N/A
+ade8fa,AAL1698 ,American,Dallas(DFW),Charlotte(CLT),United States,769.62 ft,105.97,32.8384,-97.0205,5.9 NM,NE,5.2,False,—,19:29,19:38,A321(N996AN)
+a4dc08,N412EX  ,Unknown,Private,Private,United States,220.98 ft,42.19,32.798,-97.137,3.5 NM,NW,-0.33,False,N/A,N/A,N/A,N/A
+a37da1,ENY4077 ,Envoy,Private,Private,United States,1219.20 ft,121.42,32.793,-97.0523,2.8 NM,NE,7.48,False,N/A,N/A,N/A,N/A

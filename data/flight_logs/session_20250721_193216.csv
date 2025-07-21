@@ -1,0 +1,6 @@
+ICAO24,Callsign,Airline,Origin,Destination,Origin Country,Altitude,Velocity,Latitude,Longitude,Distance (NM),Direction,Vertical Rate,On Ground,Scheduled Departure,Actual Departure,Scheduled Arrival
+a64e44,N505TZ  ,Unknown,Private,Private,United States,243.84 ft,31.4,32.7742,-97.0578,1.8 NM,NE,-0.65,False,N/A,N/A,N/A,N/A
+a51e3b,N429NA  ,Unknown,Private,Private,United States,342.90 ft,42.5,32.804,-97.1523,4.3 NM,NW,-4.23,False,N/A,N/A,N/A,N/A
+ad90a3,AAL1304 ,American,San Jose del Cabo(SJD),21 Jul 2025,United States,3649.98 ft,140.46,32.8091,-97.1666,5.1 NM,NW,0,False,A321(N973UY),—,17:25,Dallas(DFW)
+a64e44,N505TZ  ,Unknown,Private,Private,United States,251.46 ft,41.22,32.7769,-97.0616,1.7 NM,NE,0.33,False,N/A,N/A,N/A,N/A
+a51e3b,N429NA  ,Unknown,Private,Private,United States,342.90 ft,42.5,32.804,-97.1523,4.3 NM,NW,-4.23,False,N/A,N/A,N/A,N/A
