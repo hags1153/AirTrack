@@ -1,6 +1,0 @@
-ICAO24,Callsign,Airline,Origin,Destination,Origin Country,Altitude,Velocity,Latitude,Longitude,Distance,Direction,Vertical Rate,On Ground,Scheduled Departure,Actual Departure,Scheduled Arrival,Aircraft Type
-a9b755,NKS1634 ,Spirit,Dallas(DFW),Chicago(ORD),United States,929.64 ft,120.27,32.8174,-97.012,5.2 NM,NE,8.13,False,19:56,20:11,22:10,A21N(N725NK)
-a28b5b,ENY3455 ,Envoy,Dallas(DFW),Killeen(GRK),United States,1173.48 ft,116.8,32.81,-97.0523,3.6 NM,NE,5.2,False,20:06,20:11,20:59,E75L(N263NN)
-a4dc08,N412EX  ,Unknown,Private,Private,United States,213.36 ft,15.57,32.8097,-97.1636,5.0 NM,NW,-2.6,False,N/A,N/A,N/A,N/A
-a82570,N624DM  ,Unknown,Private,Private,United States,365.76 ft,54.08,32.6888,-97.1086,4.2 NM,S,-3.58,False,N/A,N/A,N/A,N/A
-a6e4e8,AAL727  ,American,Private,Private,United States,2209.80 ft,107.55,32.773,-97.0968,1.1 NM,NW,10.08,False,N/A,N/A,N/A,N/A

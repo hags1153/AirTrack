@@ -1,4 +1,0 @@
-ICAO24,Callsign,Airline,Origin,Destination,Origin Country,Altitude,Velocity,Latitude,Longitude,Distance,Direction,Vertical Rate,On Ground,Scheduled Departure,Actual Departure,Scheduled Arrival,Aircraft Type
-a51e3b,N429NA  ,Unknown,Private,Private,United States,358.14 ft,30.19,32.8042,-97.1525,4.4 NM,NW,-6.18,False,N/A,N/A,N/A,N/A
-ac793f,AAL1295 ,American,21 Jul 2025,Dallas(DFW),United States,1866.90 ft,127.74,32.7675,-97.1314,2.3 NM,W,11.7,False,A319(N9022G),—,19:25,Sioux Falls(FSD)
-a4dc08,N412EX  ,Unknown,Private,Private,United States,220.98 ft,42.19,32.798,-97.137,3.5 NM,NW,-0.33,False,N/A,N/A,N/A,N/A

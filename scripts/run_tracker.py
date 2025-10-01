@@ -4,13 +4,21 @@ import requests
 import time
 import yaml
 import os
+import sys
 import csv
+from pathlib import Path
 from datetime import datetime, timezone
-from scripts.utils import detect_location, log_overhead_flights
+
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+if str(BASE_DIR) not in sys.path:
+    sys.path.append(str(BASE_DIR))
+
+from airtrack.utils import detect_location, log_overhead_flights
+
 
 # Load config
-base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-with open(os.path.join(base_dir, "config", "settings.yaml")) as f:
+with open(os.path.join(BASE_DIR, "config", "settings.yaml")) as f:
     config = yaml.safe_load(f)
 
 radius = config["query"]["radius_nm"]
@@ -45,7 +53,7 @@ def main():
 
     # Prepare one CSV for the full session
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    log_path = os.path.join(base_dir, "data", "flight_logs", f"session_{timestamp}.csv")
+    log_path = os.path.join(BASE_DIR, "data", "flight_logs", f"session_{timestamp}.csv")
     os.makedirs(os.path.dirname(log_path), exist_ok=True)
 
     with open(log_path, "w", newline="") as f:

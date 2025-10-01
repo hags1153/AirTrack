@@ -6,8 +6,8 @@ opensky_auth:
 
 location:
   auto_detect: False    # If true, lat/lon will be detected via IP
-  latitude: 32.7570851
-  longitude: -97.086957
+  latitude: 32.5632
+  longitude: -97.1417
 query:
-  radius_nm: 5        # Search radius in nautical miles
+  radius_nm: 4        # Search radius in nautical miles
   log_interval_sec: 10 # How often to log overhead flights

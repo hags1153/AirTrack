@@ -1,14 +1,8 @@
 import requests
 import time
 import os
-import csv
 import yaml
-from datetime import datetime
-from FlightRadar24 import FlightRadar24API
 from bs4 import BeautifulSoup
-
-fr_api = FlightRadar24API()
-import json
 
 AIRLINE_PREFIXES = {
     "AAL": "American",
