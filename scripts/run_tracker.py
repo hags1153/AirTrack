@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
 
-import requests
-import time
-import yaml
-import os
 import csv
+import sys
+import time
 from datetime import datetime, timezone
+from pathlib import Path
+
+import requests
+import yaml
+
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+if str(BASE_DIR) not in sys.path:
+    sys.path.append(str(BASE_DIR))
+
 from scripts.utils import detect_location, log_overhead_flights
 
-# Load config
-base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-with open(os.path.join(base_dir, "config", "settings.yaml")) as f:
-    config = yaml.safe_load(f)
 
-radius = config["query"]["radius_nm"]
-interval = config["query"]["log_interval_sec"]
+with open(BASE_DIR / "config" / "settings.yaml", "r", encoding="utf-8") as fh:
+    CONFIG = yaml.safe_load(fh)
+
+RADIUS_NM = CONFIG["query"]["radius_nm"]
+INTERVAL_SEC = CONFIG["query"]["log_interval_sec"]
 
 def get_aircraft_nearby(lat, lon, radius_nm):
     delta = radius_nm * 0.01667  # NM to degrees
@@ -34,36 +41,55 @@ def get_aircraft_nearby(lat, lon, radius_nm):
         return []
 
 def main():
-    loc_cfg = config["location"]
+    loc_cfg = CONFIG["location"]
     if loc_cfg["auto_detect"]:
         lat, lon = detect_location()
     else:
         lat = loc_cfg["latitude"]
         lon = loc_cfg["longitude"]
 
-    print(f"📡 Tracking aircraft over lat={lat}, lon={lon} every {interval}s")
+    print(f"Tracking aircraft over lat={lat}, lon={lon} every {INTERVAL_SEC}s")
 
     # Prepare one CSV for the full session
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    log_path = os.path.join(base_dir, "data", "flight_logs", f"session_{timestamp}.csv")
-    os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    log_dir = BASE_DIR / "data" / "flight_logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_path = log_dir / f"session_{timestamp}.csv"
 
-    with open(log_path, "w", newline="") as f:
-        writer = csv.writer(f)
+    with open(log_path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
         writer.writerow([
-            "ICAO24", "Callsign", "Airline", "Origin", "Destination", "Origin Country",
-            "Altitude", "Velocity", "Latitude", "Longitude", "Distance", "Direction",
-            "Vertical Rate", "On Ground", "Scheduled Departure", "Actual Departure", "Scheduled Arrival",
-            "Aircraft Type"
+            "ICAO24",
+            "Callsign",
+            "Airline",
+            "Origin",
+            "Destination",
+            "Origin Country",
+            "Altitude",
+            "Velocity",
+            "Latitude",
+            "Longitude",
+            "Distance",
+            "Direction",
+            "Vertical Rate",
+            "On Ground",
+            "Scheduled Departure",
+            "Actual Departure",
+            "Scheduled Arrival",
+            "Actual Arrival",
+            "Aircraft Type",
+            "Registration",
+            "Type Code",
+            "Flight Number",
         ])
 
         while True:
-            aircraft = get_aircraft_nearby(lat, lon, radius)
+            aircraft = get_aircraft_nearby(lat, lon, RADIUS_NM)
             if aircraft:
                 log_overhead_flights(aircraft, writer)
             else:
                 print(f"[{datetime.now(timezone.utc)}] No aircraft data received.")
-            time.sleep(interval)
+            time.sleep(INTERVAL_SEC)
 
 if __name__ == "__main__":
     main()
