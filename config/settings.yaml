@@ -1,6 +1,8 @@
 api:
   host: "opensky"
 opensky_auth:
+  client_id: "rhags1134@gmail.com-api-client"
+  client_secret: "J2viwmWsU9ZcIqxJZIxQ1fl0Gpq0HJoA"
   username: "rhags1134@gmail.com"
   password: "Antenna1153%"
 

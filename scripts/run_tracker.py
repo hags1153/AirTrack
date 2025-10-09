@@ -81,6 +81,7 @@ def main():
             "Registration",
             "Type Code",
             "Flight Number",
+            "Heading",
         ])
 
         while True:

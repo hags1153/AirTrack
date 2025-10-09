@@ -1,0 +1,15 @@
+ICAO24,Callsign,Airline,Origin,Destination,Origin Country,Altitude,Velocity,Latitude,Longitude,Distance,Direction,Vertical Rate,On Ground,Scheduled Departure,Actual Departure,Scheduled Arrival,Actual Arrival,Aircraft Type,Registration,Type Code
+a19bea,N20208,Unknown,KFTW,N/A,United States,"1,350 ft",97.2 kt,32.7465,-97.1006,0.9 NM,SW,-256 fpm,False,N/A,2025-10-01 17:01Z,N/A,2025-10-01 17:07Z,172M,N20208,C172
+aad981,AAL61,American,Dallas(DFW),Tokyo(NRT),United States,"2,700 ft",241.6 kt,32.8000,-97.0716,2.7 NM,N,1089 fpm,False,16:45,17:05,06:00,2025-10-01 17:07Z,777-223,N799AN,B772
+a19bea,N20208,Unknown,KFTW,N/A,United States,"1,350 ft",101.1 kt,32.7434,-97.0836,0.8 NM,S,65 fpm,False,N/A,2025-10-01 17:01Z,N/A,2025-10-01 17:07Z,172M,N20208,C172
+aad981,AAL61,American,Dallas(DFW),Tokyo(NRT),United States,"3,350 ft",259.0 kt,32.7650,-97.0818,0.5 NM,NE,1089 fpm,False,16:45,17:05,06:00,2025-10-01 17:07Z,777-223,N799AN,B772
+a4c74e,N407GX,Unknown,TS00,N/A,United States,950 ft,95.0 kt,32.8003,-97.1383,3.7 NM,NW,-256 fpm,False,N/A,2025-10-01 16:18Z,N/A,2025-10-01 16:50Z,407,N407GX,B407
+a19bea,N20208,Unknown,KFTW,N/A,United States,"1,300 ft",100.0 kt,32.7433,-97.0773,1.0 NM,SE,-128 fpm,False,N/A,2025-10-01 17:01Z,N/A,2025-10-01 17:07Z,172M,N20208,C172
+aad981,AAL61,American,Dallas(DFW),Tokyo(NRT),United States,"3,625 ft",264.4 kt,32.7521,-97.0857,0.3 NM,S,1663 fpm,False,16:45,17:05,06:00,2025-10-01 17:07Z,777-223,N799AN,B772
+a4c74e,N407GX,Unknown,TS00,N/A,United States,"1,000 ft",74.3 kt,32.8028,-97.1434,4.0 NM,NW,0 fpm,False,N/A,2025-10-01 16:18Z,N/A,2025-10-01 16:50Z,407,N407GX,B407
+a19bea,N20208,Unknown,KFTW,N/A,United States,"1,375 ft",101.1 kt,32.7434,-97.0689,1.2 NM,SE,193 fpm,False,N/A,2025-10-01 17:01Z,N/A,2025-10-01 17:07Z,172M,N20208,C172
+aad981,AAL61,American,Dallas(DFW),Tokyo(NRT),United States,"4,075 ft",268.9 kt,32.7330,-97.0920,1.5 NM,S,1728 fpm,False,16:45,17:05,06:00,2025-10-01 17:07Z,777-223,N799AN,B772
+a4c74e,N407GX,Unknown,TS00,N/A,United States,"1,000 ft",71.3 kt,32.8023,-97.1435,3.9 NM,NW,-833 fpm,False,N/A,2025-10-01 16:18Z,N/A,2025-10-01 16:50Z,407,N407GX,B407
+a19bea,N20208,Unknown,KFTW,N/A,United States,"1,375 ft",98.1 kt,32.7436,-97.0615,1.5 NM,SE,-193 fpm,False,N/A,2025-10-01 17:01Z,N/A,2025-10-01 17:07Z,172M,N20208,C172
+aad981,AAL61,American,Dallas(DFW),Tokyo(NRT),United States,"4,450 ft",272.2 kt,32.7191,-97.1022,2.4 NM,S,1600 fpm,False,16:45,17:05,06:00,2025-10-01 17:07Z,777-223,N799AN,B772
+a8ab24,GHA22,Unknown,KFTW,N/A,United States,"12,075 ft",346.2 kt,32.6875,-97.1495,5.2 NM,SW,1919 fpm,False,N/A,2025-10-01 17:05Z,N/A,2025-10-01 17:08Z,GVI,N658HC,GLF6

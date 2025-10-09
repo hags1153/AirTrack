@@ -1,0 +1,9 @@
+ICAO24,Callsign,Airline,Origin,Destination,Origin Country,Altitude,Velocity,Latitude,Longitude,Distance,Direction,Vertical Rate,On Ground,Scheduled Departure,Actual Departure,Scheduled Arrival,Aircraft Type
+ab03bc,N809EM  ,Unknown,Private,Private,United States,617.22 ft,64.44,32.507,-97.0783,4.7 NM,SE,-0.98,False,N/A,N/A,N/A,N/A
+a25e14,CXK166  ,Unknown,Private,Private,United States,556.26 ft,45.42,32.5944,-97.077,3.8 NM,NE,0,False,N/A,N/A,N/A,N/A
+a1e9ac,ENY4263 ,Envoy,Dallas(DFW),Veracruz(VER),United States,3429.00 ft,171.82,32.5385,-97.1072,2.3 NM,SE,7.15,False,15:45,15:56,18:29,E75L(N222NS)
+abd2a8,N861BA  ,Unknown,Private,Private,United States,365.76 ft,58.28,32.579,-97.1611,1.4 NM,NW,-0.33,False,N/A,N/A,N/A,N/A
+ab03bc,N809EM  ,Unknown,Private,Private,United States,601.98 ft,63.39,32.5172,-97.0874,3.9 NM,SE,-0.65,False,N/A,N/A,N/A,N/A
+a25e14,CXK166  ,Unknown,Private,Private,United States,495.30 ft,51.17,32.6019,-97.0791,3.9 NM,NE,-5.2,False,N/A,N/A,N/A,N/A
+a1e9ac,ENY4263 ,Envoy,Dallas(DFW),Veracruz(VER),United States,3566.16 ft,178.92,32.5081,-97.1167,3.5 NM,S,7.15,False,15:45,15:56,18:29,E75L(N222NS)
+abd2a8,N861BA  ,Unknown,Private,Private,United States,365.76 ft,58.28,32.579,-97.1611,1.4 NM,NW,-0.33,False,N/A,N/A,N/A,N/A

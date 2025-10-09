@@ -1,0 +1,50 @@
+ICAO24,Callsign,Airline,Origin,Destination,Origin Country,Altitude,Velocity,Latitude,Longitude,Distance,Direction,Vertical Rate,On Ground,Scheduled Departure,Actual Departure,Scheduled Arrival,Actual Arrival,Aircraft Type,Registration,Type Code,Flight Number
+a101c3,AAL2904,American Airlines,San Francisco(SFO),Dallas(DFW),United States,Taxiing,0.0 kt,32.9025,-97.0360,9.1 NM,N,N/A,True,14:00,14:05,17:30,N/A,A321-231,N164NN,A321,AA2904
+a831ad,EJA627,Unknown,Dallas(DAL),N/A,United States,"16,575 ft",333.0 kt,32.6725,-96.9741,7.6 NM,SE,2689 fpm,False,17:15,17:15,N/A,N/A,680A,N627QS,C68A,N/A
+aaf47d,AA0013,American Airlines,N/A,N/A,United States,Taxiing,0.0 kt,32.9021,-97.0365,9.1 NM,N,N/A,True,N/A,N/A,N/A,N/A,787-8,N805AN,B788,N/A
+a05c59,AAL1456,American Airlines,Dallas(DFW),Salt Lake City(SLC),United States,Taxiing,21.0 kt,32.9074,-97.0331,9.4 NM,N,N/A,True,16:23,N/A,19:06,N/A,A321-231,N122NN,A321,N/A
+899103,CAL5266,Unknown,N/A,N/A,Taiwan,550 ft,177.0 kt,32.9164,-97.0547,9.7 NM,N,-640 fpm,False,N/A,N/A,N/A,N/A,Boeing 747-409F,B-18717,B744,N/A
+a79bf8,N59KJ,General Aviation,N/A,N/A,United States,"2,300 ft",117.4 kt,32.6499,-97.0402,6.9 NM,S,961 fpm,False,N/A,N/A,N/A,N/A,B36TC,N59KJ,BT36,N/A
+ab7fee,AAL1726,American,Austin(AUS),Chicago(ORD),United States,"35,025 ft",464.0 kt,32.7987,-97.1283,3.3 NM,NW,-65 fpm,False,16:52,16:56,19:40,N/A,A319-132,N840AW,A319,N/A
+a3627d,ENY3982,American Airlines,Pensacola(PNS),Dallas(DFW),United States,525 ft,136.0 kt,32.9165,-97.0547,9.7 NM,N,-705 fpm,False,15:35,15:48,17:39,N/A,Embraer E175LR,N317TB,E75L,N/A
+ac96be,AAL1915,American,Dallas(DFW),Richmond(RIC),United States,Taxiing,0.0 kt,32.9031,-97.0346,9.2 NM,N,N/A,True,16:04,N/A,18:54,N/A,A321-231,N910AU,A321,N/A
+ab516f,N82832,General Aviation,N/A,N/A,United States,"3,375 ft",114.0 kt,32.6044,-97.1793,10.3 NM,SW,65 fpm,False,N/A,N/A,N/A,N/A,PA-28-181,N82832,P28A,N/A
+a3f500,AAL1086,American,Memphis(MEM),Dallas(DFW),United States,575 ft,15.0 kt,32.9063,-97.0097,9.8 NM,NE,N/A,False,15:54,16:12,17:34,N/A,737-800,N354PT,B738,N/A
+a7869b,AAL1306,American,Dallas(DFW),Miami(MIA),United States,Taxiing,0.0 kt,32.9039,-97.0352,9.2 NM,N,N/A,True,17:30,N/A,20:36,N/A,A321-231,N584UW,A321,N/A
+a47d1e,N389EA,General Aviation,N/A,N/A,United States,525 ft,57.0 kt,32.7065,-97.0469,3.6 NM,SE,-321 fpm,False,N/A,N/A,N/A,N/A,Pipistrel Alpha Trainer,N389EA,PIAT,N/A
+a4105b,DAL414,Delta Air Lines,Atlanta(ATL),Dallas(DFW),United States,Taxiing,18.0 kt,32.8785,-97.0144,8.2 NM,NE,N/A,True,15:30,15:35,17:42,N/A,A321-213,N361DN,A321,N/A
+a101c3,AAL2904,American Airlines,San Francisco(SFO),Dallas(DFW),United States,Taxiing,0.0 kt,32.9024,-97.0361,9.1 NM,N,N/A,True,14:00,14:05,17:30,N/A,A321-231,N164NN,A321,AA2904
+a831ad,EJA627,Unknown,Dallas(DAL),N/A,United States,"19,575 ft",353.0 kt,32.6747,-97.1275,5.4 NM,SW,1728 fpm,False,17:15,17:15,N/A,N/A,680A,N627QS,C68A,N/A
+aaf47d,AA0013,American Airlines,N/A,N/A,United States,Taxiing,0.1 kt,32.9021,-97.0365,9.1 NM,N,N/A,True,N/A,N/A,N/A,N/A,787-8,N805AN,B788,N/A
+a3ef0c,N3523R,General Aviation,N/A,N/A,United States,"1,850 ft",96.5 kt,32.6103,-97.0193,9.5 NM,S,0 fpm,False,N/A,N/A,N/A,N/A,172R,N3523R,C72R,N/A
+a05c59,AAL1456,American Airlines,Dallas(DFW),Salt Lake City(SLC),United States,Taxiing,21.0 kt,32.9074,-97.0331,9.4 NM,N,N/A,True,16:23,N/A,19:06,N/A,A321-231,N122NN,A321,N/A
+899103,CAL5266,Unknown,N/A,N/A,Taiwan,550 ft,177.0 kt,32.9164,-97.0547,9.7 NM,N,-640 fpm,False,N/A,N/A,N/A,N/A,Boeing 747-409F,B-18717,B744,N/A
+a79bf8,N59KJ,General Aviation,N/A,N/A,United States,"3,100 ft",115.7 kt,32.6633,-96.9903,7.5 NM,SE,705 fpm,False,N/A,N/A,N/A,N/A,B36TC,N59KJ,BT36,N/A
+a3627d,ENY3982,American Airlines,Pensacola(PNS),Dallas(DFW),United States,525 ft,136.0 kt,32.9165,-97.0547,9.7 NM,N,-705 fpm,False,15:35,15:48,17:39,N/A,Embraer E175LR,N317TB,E75L,N/A
+ac96be,AAL1915,American,Dallas(DFW),Richmond(RIC),United States,Taxiing,0.0 kt,32.9031,-97.0346,9.2 NM,N,N/A,True,16:04,N/A,18:54,N/A,A321-231,N910AU,A321,N/A
+a7869b,AAL1306,American,Dallas(DFW),Miami(MIA),United States,Taxiing,0.0 kt,32.9039,-97.0352,9.2 NM,N,N/A,True,17:30,N/A,20:36,N/A,A321-231,N584UW,A321,N/A
+a47d1e,N389EA,General Aviation,N/A,N/A,United States,525 ft,57.0 kt,32.7065,-97.0469,3.6 NM,SE,-321 fpm,False,N/A,N/A,N/A,N/A,Pipistrel Alpha Trainer,N389EA,PIAT,N/A
+a4105b,DAL414,Delta Air Lines,Atlanta(ATL),Dallas(DFW),United States,Taxiing,18.0 kt,32.8785,-97.0144,8.2 NM,NE,N/A,True,15:30,15:35,17:42,N/A,A321-213,N361DN,A321,N/A
+ac90a7,AAL1373,American,Dallas(DFW),Fort Lauderdale(FLL),United States,Taxiing,24.0 kt,32.9101,-97.0383,9.5 NM,N,N/A,True,17:19,N/A,20:08,N/A,A321-231,N909AM,A321,N/A
+a101c3,AAL2904,American Airlines,San Francisco(SFO),Dallas(DFW),United States,Taxiing,0.0 kt,32.9024,-97.0360,9.1 NM,N,N/A,True,14:00,14:05,17:30,N/A,A321-231,N164NN,A321,AA2904
+a831ad,EJA627,Unknown,Dallas(DAL),N/A,United States,"19,925 ft",356.0 kt,32.6749,-97.1485,5.8 NM,SW,1984 fpm,False,17:15,17:15,N/A,N/A,680A,N627QS,C68A,N/A
+ac8cf1,AAL2610,American,Cincinnati(CVG),Dallas(DFW),United States,Taxiing,13.5 kt,32.9055,-97.0331,9.3 NM,N,N/A,True,15:11,15:18,17:39,N/A,737-823,N908AN,B738,N/A
+aaf47d,AA0013,American Airlines,N/A,N/A,United States,Taxiing,0.0 kt,32.9021,-97.0365,9.1 NM,N,N/A,True,N/A,N/A,N/A,N/A,787-8,N805AN,B788,N/A
+a3ef0c,N3523R,General Aviation,N/A,N/A,United States,"1,850 ft",96.5 kt,32.6130,-97.0185,9.3 NM,S,65 fpm,False,N/A,N/A,N/A,N/A,172R,N3523R,C72R,N/A
+a05c59,AAL1456,American Airlines,Dallas(DFW),Salt Lake City(SLC),United States,Taxiing,21.0 kt,32.9074,-97.0331,9.4 NM,N,N/A,True,16:23,N/A,19:06,N/A,A321-231,N122NN,A321,N/A
+899103,CAL5266,Unknown,N/A,N/A,Taiwan,550 ft,177.0 kt,32.9164,-97.0547,9.7 NM,N,-640 fpm,False,N/A,N/A,N/A,N/A,Boeing 747-409F,B-18717,B744,N/A
+a79bf8,N59KJ,General Aviation,N/A,N/A,United States,"3,200 ft",113.8 kt,32.6643,-96.9847,7.6 NM,SE,640 fpm,False,N/A,N/A,N/A,N/A,B36TC,N59KJ,BT36,N/A
+ac96be,AAL1915,American,Dallas(DFW),Richmond(RIC),United States,Taxiing,0.0 kt,32.9031,-97.0346,9.2 NM,N,N/A,True,16:04,N/A,18:54,N/A,A321-231,N910AU,A321,N/A
+a7869b,AAL1306,American,Dallas(DFW),Miami(MIA),United States,Taxiing,0.0 kt,32.9039,-97.0352,9.2 NM,N,N/A,True,17:30,N/A,20:36,N/A,A321-231,N584UW,A321,N/A
+a47d1e,N389EA,General Aviation,N/A,N/A,United States,525 ft,57.0 kt,32.7065,-97.0469,3.6 NM,SE,-321 fpm,False,N/A,N/A,N/A,N/A,Pipistrel Alpha Trainer,N389EA,PIAT,N/A
+a4105b,DAL414,Delta Air Lines,Atlanta(ATL),Dallas(DFW),United States,Taxiing,18.0 kt,32.8785,-97.0144,8.2 NM,NE,N/A,True,15:30,15:35,17:42,N/A,A321-213,N361DN,A321,N/A
+ac90a7,AAL1373,American,Dallas(DFW),Fort Lauderdale(FLL),United States,Taxiing,24.0 kt,32.9101,-97.0383,9.5 NM,N,N/A,True,17:19,N/A,20:08,N/A,A321-231,N909AM,A321,N/A
+a101c3,AAL2904,American Airlines,San Francisco(SFO),Dallas(DFW),United States,Taxiing,0.0 kt,32.9024,-97.0360,9.1 NM,N,N/A,True,14:00,14:05,17:30,N/A,A321-231,N164NN,A321,AA2904
+a831ad,EJA627,Unknown,Dallas(DAL),N/A,United States,"20,925 ft",360.0 kt,32.6753,-97.2046,7.7 NM,SW,1984 fpm,False,17:15,17:15,N/A,N/A,680A,N627QS,C68A,N/A
+ac8cf1,AAL2610,American,Cincinnati(CVG),Dallas(DFW),United States,Taxiing,13.5 kt,32.9055,-97.0331,9.3 NM,N,N/A,True,15:11,15:18,17:39,N/A,737-823,N908AN,B738,N/A
+aaf47d,AA0013,American Airlines,N/A,N/A,United States,Taxiing,0.0 kt,32.9020,-97.0365,9.1 NM,N,N/A,True,N/A,N/A,N/A,N/A,787-8,N805AN,B788,N/A
+a3ef0c,N3523R,General Aviation,N/A,N/A,United States,"1,875 ft",92.4 kt,32.6275,-97.0208,8.5 NM,SE,-65 fpm,False,N/A,N/A,N/A,N/A,172R,N3523R,C72R,N/A
+a05c59,AAL1456,American Airlines,Dallas(DFW),Salt Lake City(SLC),United States,Taxiing,21.0 kt,32.9074,-97.0331,9.4 NM,N,N/A,True,16:23,N/A,19:06,N/A,A321-231,N122NN,A321,N/A
+899103,CAL5266,Unknown,N/A,N/A,Taiwan,550 ft,177.0 kt,32.9164,-97.0547,9.7 NM,N,-640 fpm,False,N/A,N/A,N/A,N/A,Boeing 747-409F,B-18717,B744,N/A
+a79bf8,N59KJ,General Aviation,N/A,N/A,United States,"3,300 ft",137.3 kt,32.6686,-96.9647,8.1 NM,SE,-256 fpm,False,N/A,N/A,N/A,N/A,B36TC,N59KJ,BT36,N/A
+ac96be,AAL1915,American,Dallas(DFW),Richmond(RIC),United States,Taxiing,0.0 kt,32.9031,-97.0346,9.2 NM,N,N/A,True,16:04,N/A,18:54,N/A,A321-231,N910AU,A321,N/A

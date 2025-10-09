@@ -1,8 +1,9 @@
 import math
 import re
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from threading import Lock
 from typing import Dict, List, Optional, Tuple
 
 import requests
@@ -34,6 +35,7 @@ AIRLINE_PREFIXES = {
     "CAL": "China Airlines",
     "EJA": "NetJets",
     "VOI": "Volaris",
+    "QFA": "Qantas Airways",
 }
 
 CALLSIGN_MAP = {
@@ -57,6 +59,7 @@ CALLSIGN_MAP = {
     "CAL": "CI",
     "EJA": "1I",
     "VOI": "Y4",
+    "QFA": "QF",
 }
 
 IATA_AIRLINE_MAP = {
@@ -82,6 +85,7 @@ IATA_AIRLINE_MAP = {
     "AF": "Air France",
     "BA": "British Airways",
     "LH": "Lufthansa",
+    "QF": "Qantas Airways",
 }
 
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -94,12 +98,13 @@ SESSION.headers.update({"User-Agent": "AirTrack/1.0"})
 AIRPORTS_ICAO = load("ICAO")
 AIRPORTS_IATA = load("IATA")
 
-_OPENSKY_AUTH: Optional[Tuple[str, str]] = None
-if CFG.get("opensky_auth", {}).get("username") and CFG.get("opensky_auth", {}).get("password"):
-    _OPENSKY_AUTH = (
-        CFG["opensky_auth"]["username"],
-        CFG["opensky_auth"]["password"],
-    )
+_OPENSKY_CLIENT_ID = CFG.get("opensky_auth", {}).get("client_id")
+_OPENSKY_CLIENT_SECRET = CFG.get("opensky_auth", {}).get("client_secret")
+_OPENSKY_TOKEN_URL = "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token"
+_OPENSKY_API_BASE = "https://opensky-network.org/api"
+
+_TOKEN_CACHE: Dict[str, float | str | None] = {"token": None, "expires": 0.0}
+_TOKEN_LOCK = Lock()
 
 _METADATA_CACHE: Dict[str, Tuple[float, Dict[str, str]]] = {}
 _FLIGHT_CACHE: Dict[str, Tuple[float, Dict[str, Optional[str]]]] = {}
@@ -141,14 +146,12 @@ def detect_location() -> Tuple[float, float]:
         return 0.0, 0.0
 
 
-def _fetch_json(url: str, *, timeout: float = 6.0) -> Optional[Dict[str, object]]:
+def _fetch_json(path: str, *, params: Optional[Dict[str, object]] = None, timeout: float = 6.0) -> Optional[Dict[str, object]]:
     try:
-        resp = SESSION.get(url, auth=_OPENSKY_AUTH, timeout=timeout)
-        if resp.status_code == 401 and _OPENSKY_AUTH:
-            resp = SESSION.get(url, timeout=timeout)
-        resp.raise_for_status()
+        resp = opensky_request(path, params=params, timeout=timeout)
         return resp.json()
     except Exception as exc:
+        url = path if path.startswith("http") else f"{_OPENSKY_API_BASE}{path}"
         print(f"[WARN] Request to {url} failed: {exc}")
         return None
 
@@ -177,8 +180,7 @@ def get_aircraft_metadata(icao24: str) -> Dict[str, str]:
     if cached and now - cached[0] < _METADATA_TTL:
         return cached[1]
 
-    url = f"https://opensky-network.org/api/metadata/aircraft/icao/{icao24}"
-    payload = _fetch_json(url)
+    payload = _fetch_json(f"/metadata/aircraft/icao/{icao24}")
     data: Dict[str, str] = {}
     if isinstance(payload, dict):
         for key in ("registration", "model", "typecode", "operator", "icaoaircrafttype"):
@@ -196,11 +198,10 @@ def get_recent_flight_details(icao24: str, lookback_seconds: int = 4 * 3600) -> 
 
     end_ts = int(now)
     begin_ts = int(now - lookback_seconds)
-    url = (
-        "https://opensky-network.org/api/flights/aircraft"
-        f"?icao24={icao24}&begin={begin_ts}&end={end_ts}"
-    )
-    flights = _fetch_json(url) or []
+    flights = _fetch_json(
+        "/flights/aircraft",
+        params={"icao24": icao24, "begin": begin_ts, "end": end_ts},
+    ) or []
     latest = {}
     if isinstance(flights, list) and flights:
         latest = max(flights, key=lambda item: item.get("lastSeen", 0) or 0)
@@ -236,7 +237,6 @@ def fetch_route_details(callsign: str) -> Dict[str, Optional[str]]:
         if now - cached_ts < cached_ttl:
             return cached_value
 
-    url = f"https://opensky-network.org/api/routes?callsign={normalized}"
     ttl = _NEGATIVE_ROUTE_TTL
     result: Dict[str, Optional[str]] = {
         "origin": None,
@@ -246,9 +246,8 @@ def fetch_route_details(callsign: str) -> Dict[str, Optional[str]]:
     }
 
     try:
-        response = SESSION.get(url, timeout=4)
-        if response.status_code == 200:
-            data = response.json()
+        data = _fetch_json("/routes", params={"callsign": normalized}, timeout=4)
+        if isinstance(data, dict):
             route = data.get("route") or []
             if route:
                 result["origin"] = route[0]
@@ -444,11 +443,10 @@ def _fetch_airport_timetable(kind: str, airport: str) -> List[Dict[str, object]]
 
     end_ts = int(now)
     begin_ts = int(now - 3 * 3600)
-    url = (
-        f"https://opensky-network.org/api/flights/{kind}"
-        f"?airport={airport}&begin={begin_ts}&end={end_ts}"
+    data = _fetch_json(
+        f"/flights/{kind}",
+        params={"airport": airport, "begin": begin_ts, "end": end_ts},
     )
-    data = _fetch_json(url)
     flights = data if isinstance(data, list) else []
     _TIMETABLE_CACHE[key] = (now, flights)
     return flights
@@ -603,6 +601,45 @@ def compose_flight_record(ac: List[object]) -> Optional[Tuple[List[str], str]]:
     elif flight_details.get("callsign"):
         flight_number = flight_details["callsign"].strip()
 
+    override_candidates = {
+        "Unknown",
+        "N/A",
+        "General Aviation",
+        "PSA Airlines",
+        "Envoy Air",
+        "SkyWest Airlines",
+        "Mesa Airlines",
+        "Republic Airways",
+        "Air Wisconsin",
+        "GoJet Airlines",
+        "Compass Airlines",
+        "ExpressJet Airlines",
+        "Piedmont Airlines",
+        "Trans States Airlines",
+        "Endeavor Air",
+        "Horizon Air",
+        "CommutAir",
+        "American Eagle",
+        "Delta Connection",
+        "United Express",
+    }
+
+    for candidate in (
+        flight_number,
+        normalize_callsign(callsign),
+        callsign,
+    ):
+        if not candidate:
+            continue
+        prefix = ''.join(ch for ch in candidate[:3] if ch.isalpha()).upper()
+        if len(prefix) >= 2 and prefix[:2] in IATA_AIRLINE_MAP:
+            mapped = IATA_AIRLINE_MAP[prefix[:2]]
+            if airline in override_candidates:
+                airline = mapped
+                break
+
+    heading = ac[10] if len(ac) > 10 else None
+
     row = [
         icao24,
         callsign,
@@ -627,6 +664,8 @@ def compose_flight_record(ac: List[object]) -> Optional[Tuple[List[str], str]]:
         type_code,
         flight_number,
     ]
+
+    row.append(heading)
 
     log_line = (
         f"📡 {callsign:<8} | {airline:<20} | {origin} ➞ {destination} | Alt: {altitude_txt} | "
@@ -655,3 +694,51 @@ def log_overhead_flights(aircraft_list, csv_writer=None) -> List[List[str]]:
         except Exception as exc:  # pragma: no cover - defensive log
             print(f"[WARN] Unable to process aircraft {aircraft}: {exc}")
     return rows
+def _get_opensky_token(force_refresh: bool = False) -> str:
+    if not _OPENSKY_CLIENT_ID or not _OPENSKY_CLIENT_SECRET:
+        raise RuntimeError("OpenSky client credentials are not configured. Update config/settings.yaml")
+
+    with _TOKEN_LOCK:
+        now = time.time()
+        token = _TOKEN_CACHE.get("token")
+        expires = float(_TOKEN_CACHE.get("expires") or 0.0)
+        if token and not force_refresh and now < expires - 30:
+            return token  # type: ignore[return-value]
+
+        resp = SESSION.post(
+            _OPENSKY_TOKEN_URL,
+            data={
+                "client_id": _OPENSKY_CLIENT_ID,
+                "client_secret": _OPENSKY_CLIENT_SECRET,
+                "grant_type": "client_credentials",
+            },
+            timeout=10,
+        )
+        resp.raise_for_status()
+        payload = resp.json()
+        token = payload["access_token"]
+        expires_in = payload.get("expires_in", 1800)
+        _TOKEN_CACHE["token"] = token
+        _TOKEN_CACHE["expires"] = now + float(expires_in)
+        return token  # type: ignore[return-value]
+
+
+def opensky_request(path: str, *, params: Optional[Dict[str, object]] = None, timeout: float = 10.0) -> requests.Response:
+    url = path if path.startswith("http") else f"{_OPENSKY_API_BASE}{path}"
+
+    for attempt in range(2):
+        token = _get_opensky_token(force_refresh=(attempt == 1))
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = SESSION.get(url, params=params, headers=headers, timeout=timeout)
+        if resp.status_code == 401 and attempt == 0:
+            # Token likely expired; force refresh and retry
+            _get_opensky_token(force_refresh=True)
+            continue
+        if resp.status_code == 429:
+            raise RuntimeError("OpenSky rate limit hit — pausing requests for 60 seconds")
+        if resp.status_code == 401:
+            raise RuntimeError("OpenSky authentication failed. Verify client credentials in config/settings.yaml")
+        resp.raise_for_status()
+        return resp
+
+    raise RuntimeError("OpenSky authentication loop failed")
