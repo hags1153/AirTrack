@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-from flask import Flask, render_template_string, jsonify, abort, request
+from flask import Flask, render_template_string, jsonify, abort, request, make_response
 import threading
 import time
 import yaml
@@ -11,6 +11,7 @@ import ipaddress
 import requests
 import scripts.utils as flight_utils
 from scripts.utils import compose_flight_record, detect_location
+import requests as _requests
 
 # ───────────────────────────────────────────────
 # CONFIG
@@ -56,6 +57,83 @@ flight_data = {
     "location": None,
 }
 
+
+def _is_public_ip(ip_text: str) -> bool:
+    try:
+        ip_obj = ipaddress.ip_address(ip_text)
+        return not (
+            ip_obj.is_private
+            or ip_obj.is_loopback
+            or ip_obj.is_link_local
+            or getattr(ip_obj, "ipv4_mapped", None) is not None
+        )
+    except Exception:
+        return False
+
+
+LOCATION_NAME_CACHE: dict[str, tuple[float, str]] = {}
+LOCATION_NAME_TTL = 6 * 3600  # 6 hours
+
+def _reverse_geocode(lat: float, lon: float, *, timeout: float = 5.0) -> str | None:
+    """Resolve a human-friendly place name for coordinates.
+    Uses OpenStreetMap Nominatim with light caching; returns a short label like "Austin, TX" or "Travis County".
+    """
+    try:
+        key = f"{round(lat, 3):.3f},{round(lon, 3):.3f}"
+        now = time.time()
+        cached = LOCATION_NAME_CACHE.get(key)
+        if cached and now - cached[0] < LOCATION_NAME_TTL:
+            return cached[1]
+
+        url = "https://nominatim.openstreetmap.org/reverse"
+        params = {"format": "jsonv2", "lat": lat, "lon": lon, "zoom": 10, "addressdetails": 1}
+        headers = {"User-Agent": "AirTrack/1.0 (+https://air-track.net)"}
+        resp = _requests.get(url, params=params, headers=headers, timeout=timeout)
+        resp.raise_for_status()
+        data = resp.json()
+        addr = data.get("address", {}) if isinstance(data, dict) else {}
+
+        city = addr.get("city") or addr.get("town") or addr.get("village") or addr.get("hamlet")
+        county = addr.get("county")
+        state_code = addr.get("state_code") or addr.get("ISO3166-2-lvl4") or None
+        state = addr.get("state")
+        short_state = (state_code or (state.split(",")[0] if isinstance(state, str) else None))
+
+        label = None
+        if city and short_state:
+            label = f"{city}, {short_state}"
+        elif city and state:
+            label = f"{city}, {state}"
+        elif county and state:
+            label = f"{county}, {state}"
+        else:
+            label = data.get("name") or data.get("display_name")
+
+        if isinstance(label, str):
+            label = ", ".join(part.strip() for part in str(label).split(",")[:2])
+            LOCATION_NAME_CACHE[key] = (now, label)
+            return label
+    except Exception:
+        return None
+
+    return None
+
+def _geoip_lookup(ip_text: str, *, timeout: float = 4.0) -> tuple[float | None, float | None]:
+    """Best-effort client IP geolocation via ip-api.com; returns (lat, lon) or (None, None)."""
+    if not ip_text:
+        return None, None
+    try:
+        resp = _requests.get(f"http://ip-api.com/json/{ip_text}", timeout=timeout)
+        resp.raise_for_status()
+        data = resp.json()
+        lat = data.get("lat")
+        lon = data.get("lon")
+        if lat is None or lon is None:
+            return None, None
+        return float(lat), float(lon)
+    except Exception:
+        return None, None
+
 TRACK_CACHE: dict[str, dict] = {}
 TRACK_TTL = 120  # seconds
 ADSBX_TRACE_ENDPOINTS = (
@@ -67,6 +145,10 @@ ADSBX_HEADERS = {
     "Referer": "https://globe.adsbexchange.com/",
     "User-Agent": "Mozilla/5.0 (compatible; AirTrackBot/1.0; +https://github.com/hags1134/AirTrack)",
 }
+
+# Cache for recent per-location snapshots to reduce API pressure and avoid timeouts
+SNAPSHOT_CACHE: dict[str, tuple[float, dict]] = {}
+SNAPSHOT_TTL = 5.0  # seconds
 
 # Common ICAO / type code mappings to friendlier aircraft names.
 AIRCRAFT_CODE_MAP = {
@@ -131,6 +213,44 @@ AIRCRAFT_CODE_MAP = {
     "GLF4": "Gulfstream IV",
     "GLF5": "Gulfstream V",
     "GLF6": "Gulfstream G650",
+    # Business jets (additional)
+    "LJ35": "Learjet 35",
+    "LJ40": "Learjet 40",
+    "LJ45": "Learjet 45",
+    "LJ60": "Learjet 60",
+    "CL30": "Bombardier Challenger 300",
+    "CL35": "Bombardier Challenger 350",
+    "CL60": "Bombardier Challenger 600",
+    "BE40": "Beechjet 400A / Hawker 400XP",
+    "H25A": "Hawker 700",
+    "H25C": "Hawker 900",
+    "C500": "Cessna Citation I",
+    "C501": "Cessna Citation I/SP",
+    "C510": "Cessna Citation Mustang",
+    "C525": "Cessna CitationJet (CJ)",
+    "C525A": "Cessna Citation CJ2",
+    "C525B": "Cessna Citation CJ3",
+    "C525C": "Cessna Citation CJ4",
+    "C550": "Cessna Citation II",
+    "C560": "Cessna Citation V/Ultra/Encore",
+    "C680": "Cessna Citation Sovereign",
+    "C68A": "Cessna Citation Latitude",
+    "C700": "Cessna Citation Longitude",
+    "C750": "Cessna Citation X",
+    "E50P": "Embraer Phenom 100",
+    "E55P": "Embraer Phenom 300",
+    "E35L": "Embraer Legacy 600",
+    "E545": "Embraer Legacy 500",
+    "GLEX": "Bombardier Global Express",
+    "GL5T": "Bombardier Global 5000",
+    "GL6T": "Bombardier Global 6000",
+    "GL7T": "Bombardier Global 7500",
+    "FA50": "Dassault Falcon 50",
+    "FA7X": "Dassault Falcon 7X",
+    "FA8X": "Dassault Falcon 8X",
+    "PC24": "Pilatus PC-24",
+    "P180": "Piaggio P.180 Avanti",
+    "PRM1": "Beechcraft Premier I",
 }
 
 
@@ -477,6 +597,17 @@ def _build_entry(row: list[str]) -> dict:
 
     friendly_type = _friendly_aircraft_name(metadata, raw_model, type_code)
 
+    # Privacy classification based on airline/callsign
+    callsign_raw = (callsign or "").strip().upper()
+    try:
+        is_tail = bool(flight_utils.TAIL_NUMBER_RE.match(callsign_raw))
+    except Exception:
+        is_tail = False
+    is_private = airline in {"Unknown", "General Aviation", "N/A", "—"} or is_tail
+    no_route = (origin == "N/A" and destination == "N/A")
+    privacy_label = ("Restricted" if is_private and no_route else ("Private" if is_private else None))
+    airline_label = (privacy_label or airline)
+
     flight_details = {}
     try:
         flight_details = flight_utils.get_recent_flight_details(icao24)
@@ -503,6 +634,7 @@ def _build_entry(row: list[str]) -> dict:
         "callsign": callsign,
         "flight_number": flight_number,
         "airline": airline,
+        "airline_label": airline_label,
         "origin": origin,
         "destination": destination,
         "altitude": altitude,
@@ -517,6 +649,8 @@ def _build_entry(row: list[str]) -> dict:
         "longitude": longitude,
         "heading": heading,
         "on_ground": on_ground_flag,
+        "privacy": ("private" if is_private else "public"),
+        "privacy_label": privacy_label,
         "timeline": timeline,
     }
 
@@ -724,7 +858,7 @@ def _fetch_track_points(icao24: str) -> dict | None:
     TRACK_CACHE[icao24] = {"ts": now, "data": data}
     return data
 
-def get_aircraft_nearby(lat, lon, radius_nm):
+def get_aircraft_nearby(lat, lon, radius_nm, *, timeout: float = 6.0):
     delta = radius_nm * 0.01667
     lamin, lamax = lat - delta, lat + delta
     lomin, lomax = lon - delta, lon + delta
@@ -735,7 +869,7 @@ def get_aircraft_nearby(lat, lon, radius_nm):
         "lomax": lomax,
     }
     try:
-        resp = flight_utils.opensky_request("/states/all", params=params, timeout=10)
+        resp = flight_utils.opensky_request("/states/all", params=params, timeout=timeout)
         return resp.json().get("states", [])
     except Exception as e:
         print(f"[ERROR] OpenSky API failed: {e}")
@@ -807,8 +941,63 @@ def background_updater():
         flight_data["text"] = text
         flight_data["entries"] = entries
         flight_data["updated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        flight_data["location"] = {"latitude": lat, "longitude": lon, "radius_nm": current_radius}
+        loc_name = _reverse_geocode(lat, lon)
+        flight_data["location"] = {"latitude": lat, "longitude": lon, "radius_nm": current_radius, "name": loc_name}
         time.sleep(INTERVAL_SEC)
+
+
+def _produce_snapshot(lat: float, lon: float, radius_nm: float) -> dict:
+    """Compute a one-off snapshot for a specific location and radius."""
+    # Use a small cache to avoid repeated upstream calls within a short window
+    key = f"{round(lat,3):.3f},{round(lon,3):.3f}:{int(round(radius_nm))}"
+    now_ts = time.time()
+    cached = SNAPSHOT_CACHE.get(key)
+    if cached and now_ts - cached[0] < SNAPSHOT_TTL:
+        return dict(cached[1])
+
+    try:
+        aircraft = get_aircraft_nearby(lat, lon, radius_nm, timeout=6.0)
+    except Exception as exc:
+        result = {
+            "text": f"OpenSky lookup failed: {exc}",
+            "entries": [],
+            "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "location": {"latitude": lat, "longitude": lon, "radius_nm": radius_nm, "name": _reverse_geocode(lat, lon)},
+            "errors": {"opensky": str(exc)},
+        }
+        SNAPSHOT_CACHE[key] = (now_ts, result)
+        return result
+
+    summaries: list[str] = []
+    entries: list[dict] = []
+    if aircraft:
+        for ac in aircraft[:10]:
+            result = compose_flight_record(ac, base_lat=lat, base_lon=lon)
+            if not result:
+                continue
+            row, _ = result
+            entry = _build_entry(row)
+            summary = (
+                f"{entry['callsign']} | {entry['airline']} | {entry['origin']} -> {entry['destination']} | "
+                f"{entry['aircraft_name']} | Alt {entry['altitude']}"
+            )
+            summaries.append(summary)
+            entries.append(entry)
+
+    if summaries:
+        text = "   |   ".join(summaries)
+    else:
+        timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%MZ")
+        text = f"[{timestamp}] No detailed aircraft data received."
+
+    result = {
+        "text": text,
+        "entries": entries,
+        "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "location": {"latitude": lat, "longitude": lon, "radius_nm": radius_nm, "name": _reverse_geocode(lat, lon)},
+    }
+    SNAPSHOT_CACHE[key] = (now_ts, result)
+    return result
 
 # ───────────────────────────────────────────────
 # FLASK APP
@@ -818,6 +1007,19 @@ app = Flask(
     static_folder=str(BASE_DIR / "static"),
     static_url_path="/static",
 )
+
+# Immutable build/version marker for cache-busting and diagnostics
+BUILD_VERSION = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+@app.after_request
+def add_no_cache_headers(resp):
+    path = request.path or "/"
+    if not path.startswith("/static/"):
+        resp.headers["Cache-Control"] = "no-store, max-age=0, must-revalidate"
+        resp.headers["Pragma"] = "no-cache"
+        resp.headers["Expires"] = "0"
+    resp.headers["X-AirTrack-Version"] = BUILD_VERSION
+    return resp
 
 @app.before_request
 def restrict_remote_addr():
@@ -842,6 +1044,8 @@ HTML_PAGE = """
   <meta charset="utf-8">
   <title>AirTrack · Nearby Flights</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-store, max-age=0" />
+  <meta name="airtrack-version" content="{{BUILD_VERSION}}" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
     :root {
@@ -1174,6 +1378,29 @@ HTML_PAGE = """
       color: var(--text-muted);
     }
 
+    .chip {
+      display: inline-block;
+      background: var(--surface-muted);
+      color: var(--text-soft);
+      border: 1px solid var(--card-border);
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-private {
+      margin-left: 0.5rem;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
     .leaflet-div-icon {
       background: transparent;
       border: none;
@@ -1390,15 +1617,19 @@ HTML_PAGE = """
       <img src="/static/logo/airtrack-badge.svg" alt="AirTrack emblem" class="brand-badge">
     </div>
     <h1 class="visually-hidden">AirTrack Nearby Flights</h1>
-    <p class="subhead">Live situational awareness for aircraft within a configurable nautical mile bubble — refreshed in real time with OpenSky intelligence.</p>
+    
     <div class="status-bar">
-      <span>📍 <strong id="places">Locating…</strong></span>
+      <span>📍 <strong id="places">Locating…</strong> <small id="loc-status" style="color: var(--text-soft);"></small></span>
       <span>🕒 <strong>Updated</strong>&nbsp;<strong id="last-updated">—</strong></span>
       <div class="radius-control">
         <label for="radius-slider">Radius <strong id="radius-value">5 NM</strong></label>
         <input type="range" id="radius-slider" min="1" max="25" step="1" value="5" />
       </div>
-      <button id="audio-toggle">Enable Cabin Chime</button>
+      <div style="display:flex; gap:0.6rem; align-items:center;">
+        <button id="audio-toggle">Enable Cabin Chime</button>
+        <button id="loc-enable" title="Use precise device location">Use Precise Location</button>
+        <button id="private-toggle" title="Toggle private flights">Hide Private</button>
+      </div>
     </div>
   </header>
 
@@ -1408,7 +1639,7 @@ HTML_PAGE = """
     <div id="flight-board"></div>
   </main>
 
-  <footer>© Ryan Hagerty — All rights reserved · Data courtesy of OpenSky Network with additional metadata from FlightRadar24 and community datasets.</footer>
+  
 
   <div id="map-modal" role="dialog" aria-modal="true" aria-labelledby="map-status">
     <div class="map-shell">
@@ -1420,6 +1651,8 @@ HTML_PAGE = """
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
+    // Build version injected for debugging
+    const AIRTRACK_VERSION = "{{BUILD_VERSION}}";
     const board = document.getElementById('flight-board');
     const updated = document.getElementById('last-updated');
     const places = document.getElementById('places');
@@ -1430,8 +1663,13 @@ HTML_PAGE = """
     const mapStatus = document.getElementById('map-status');
     const radiusSlider = document.getElementById('radius-slider');
     const radiusValue = document.getElementById('radius-value');
+    const locEnableBtn = document.getElementById('loc-enable');
+    const locStatus = document.getElementById('loc-status');
+    const privateToggle = document.getElementById('private-toggle');
     const MIN_RADIUS = 1;
     const MAX_RADIUS = 25;
+    const REFRESH_MS = 5000; // flight data refresh cadence
+    const OFFSET_MS = 2000;  // delay after location update before fetching data
 
     let leafletMap = null;
     let trackLayer = null;
@@ -1444,6 +1682,172 @@ HTML_PAGE = """
     let radiusUpdateTimeout = null;
     let lastRadiusSent = null;
     let isAdjustingRadius = false;
+    let showPrivate = true;
+
+    // Client geolocation state
+    let userLocation = null; // { latitude, longitude, ts }
+    let geoPermission = null; // 'granted' | 'prompt' | 'denied' | null
+    let geoWatchId = null;
+
+    function updateLocationUI() {
+      if (!locEnableBtn || !locStatus) return;
+      if (userLocation) {
+        locStatus.textContent = '';
+        locEnableBtn.textContent = 'Refresh Location';
+        locEnableBtn.style.opacity = '0.9';
+        return;
+      }
+      if (geoPermission === 'denied') {
+        locStatus.textContent = ' · Location blocked — enable in browser site settings';
+        locEnableBtn.textContent = 'Try Again';
+        locEnableBtn.style.opacity = '0.9';
+      } else if (geoPermission === 'prompt' || geoPermission === null) {
+        locStatus.textContent = '';
+        locEnableBtn.textContent = 'Use Precise Location';
+        locEnableBtn.style.opacity = '1';
+      } else {
+        locStatus.textContent = '';
+        locEnableBtn.textContent = 'Use Precise Location';
+      }
+    }
+
+    // Periodic single-shot geolocation refresh used to keep device location
+    // in sync with flight data polling cadence.
+    function refreshLocationOnce() {
+      return new Promise((resolve) => {
+        if (!('geolocation' in navigator)) { resolve(false); return; }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const { latitude, longitude } = pos.coords || {};
+            if (typeof latitude !== 'number' || typeof longitude !== 'number') { resolve(false); return; }
+            userLocation = { latitude, longitude, ts: Date.now() };
+            try { localStorage.setItem('airtrack_location', JSON.stringify(userLocation)); } catch (_) {}
+            // Opportunistically persist so server snapshots work without query params
+            try {
+              fetch('/api/user/location', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ latitude, longitude }), credentials: 'include',
+              }).catch(() => {});
+            } catch (_) {}
+            resolve(true);
+          },
+          () => resolve(false),
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 5000 }
+        );
+      });
+    }
+
+    async function fetchIpApproxLocation() {
+      try {
+        const res = await fetch('https://ipapi.co/json');
+        if (!res.ok) return false;
+        const data = await res.json();
+        const lat = Number(data.latitude);
+        const lon = Number(data.longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
+        userLocation = { latitude: lat, longitude: lon, ts: Date.now() };
+        try { localStorage.setItem('airtrack_location', JSON.stringify(userLocation)); } catch (_) {}
+        try {
+          fetch('/api/user/location', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ latitude: lat, longitude: lon }), credentials: 'include',
+          }).catch(() => {});
+        } catch (_) {}
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function initGeolocation() {
+      const isLocalhost = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '::1';
+      const isSecure = (window.isSecureContext === true) || isLocalhost;
+      try {
+        const cached = localStorage.getItem('airtrack_location');
+        if (cached) {
+          try { userLocation = JSON.parse(cached); } catch (_) { userLocation = null; }
+        }
+      } catch (_) {}
+
+      if (!('geolocation' in navigator)) {
+        geoPermission = 'denied';
+        updateLocationUI();
+        return;
+      }
+      if (!isSecure) {
+        // Chrome blocks precise location on insecure origins; make it explicit in UI
+        geoPermission = 'denied';
+        if (locStatus) {
+          locStatus.textContent = ' · Precise location requires HTTPS or localhost';
+        }
+        if (locEnableBtn) {
+          locEnableBtn.disabled = true;
+          locEnableBtn.title = 'Enable HTTPS to allow precise location';
+        }
+      }
+      if (navigator.permissions && navigator.permissions.query) {
+        try {
+          const status = await navigator.permissions.query({ name: 'geolocation' });
+          geoPermission = status.state;
+          status.onchange = () => { geoPermission = status.state; updateLocationUI(); };
+        } catch (_) {
+          geoPermission = null;
+        }
+      }
+      updateLocationUI();
+    }
+
+    function requestPreciseLocation() {
+      const isLocalhost = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '::1';
+      const isSecure = (window.isSecureContext === true) || isLocalhost;
+      if (!isSecure) {
+        if (locStatus) {
+          locStatus.textContent = ' · Precise location requires HTTPS or localhost';
+        }
+        return;
+      }
+      if (!('geolocation' in navigator)) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords || {};
+          if (typeof latitude !== 'number' || typeof longitude !== 'number') return;
+          userLocation = { latitude, longitude, ts: Date.now() };
+          try { localStorage.setItem('airtrack_location', JSON.stringify(userLocation)); } catch (_) {}
+          fetch('/api/user/location', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ latitude, longitude }),
+            credentials: 'include',
+          }).catch(() => {});
+          // Refresh immediately to reflect personalized results
+          fetchData();
+          updateLocationUI();
+        },
+        (err) => {
+          console.warn('Geolocation denied or unavailable', err && err.message);
+          updateLocationUI();
+        },
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+      );
+    }
+
+    function scheduleRefreshLoop() {
+      async function tick() {
+        let didUpdate = false;
+        try {
+          didUpdate = await refreshLocationOnce();
+        } catch (_) { didUpdate = false; }
+        if (!didUpdate && !userLocation) {
+          // Try approximate IP location once if nothing cached
+          try { await fetchIpApproxLocation(); } catch (_) {}
+        }
+        const delay = didUpdate ? OFFSET_MS : 0;
+        setTimeout(fetchData, delay);
+      }
+      // Kick off immediately, then follow cadence
+      tick();
+      setInterval(tick, REFRESH_MS);
+    }
 
     function setRadiusDisplay(value) {
       if (radiusValue) {
@@ -1456,17 +1860,14 @@ HTML_PAGE = """
       if (radiusUpdateTimeout) {
         clearTimeout(radiusUpdateTimeout);
       }
+      // Debounce rapid slider changes; trigger a data refresh with the new radius
       radiusUpdateTimeout = setTimeout(() => {
-        if (lastRadiusSent === numeric) {
-          return;
+        if (lastRadiusSent !== numeric) {
+          lastRadiusSent = numeric;
         }
-        lastRadiusSent = numeric;
-        fetch('/radius', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ radius_nm: numeric }),
-        }).catch((error) => console.error('Failed to update radius', error));
-      }, isAdjustingRadius ? 220 : 80);
+        // Kick a near-immediate refresh so next update reflects the new radius
+        setTimeout(fetchData, 120);
+      }, isAdjustingRadius ? 200 : 60);
     }
 
     if (radiusSlider) {
@@ -1517,9 +1918,16 @@ HTML_PAGE = """
       const airline = document.createElement('span');
       airline.className = 'airline';
       const airlineParts = [];
-      if (entry.airline && entry.airline !== 'N/A') airlineParts.push(entry.airline);
+      const label = entry.airline_label || entry.airline;
+      if (label && label !== 'N/A') airlineParts.push(label);
       if (entry.flight_number) airlineParts.push(entry.flight_number);
       airline.textContent = airlineParts.length ? airlineParts.join(' · ') : 'N/A';
+      if (entry.privacy === 'private') {
+        const badge = document.createElement('span');
+        badge.className = 'badge-private';
+        badge.textContent = (entry.privacy_label || 'Private');
+        airline.appendChild(badge);
+      }
 
       title.append(callsign, airline);
 
@@ -1529,14 +1937,20 @@ HTML_PAGE = """
 
       const meta = document.createElement('div');
       meta.className = 'meta';
-      const metaParts = [];
-      if (entry.aircraft_name) metaParts.push(entry.aircraft_name);
-      else if (entry.aircraft_type) metaParts.push(entry.aircraft_type);
-      if (entry.registration) metaParts.push(`Reg ${entry.registration}`);
-      if (entry.altitude) metaParts.push(`Alt ${entry.altitude}`);
-      if (entry.velocity) metaParts.push(`GS ${entry.velocity}`);
-      if (entry.distance_nm && entry.direction) metaParts.push(`${entry.distance_nm} ${entry.direction}`);
-      meta.textContent = metaParts.filter(Boolean).join(' · ');
+      const chips = [];
+      if (entry.aircraft_name) chips.push(entry.aircraft_name);
+      else if (entry.aircraft_type) chips.push(entry.aircraft_type);
+      if (entry.registration) chips.push(`Reg ${entry.registration}`);
+      if (entry.aircraft_code) chips.push(`Type ${entry.aircraft_code}`);
+      if (entry.altitude) chips.push(`Alt ${entry.altitude}`);
+      if (entry.velocity) chips.push(`GS ${entry.velocity}`);
+      if (entry.distance_nm && entry.direction) chips.push(`${entry.distance_nm} ${entry.direction}`);
+      chips.filter(Boolean).forEach((text) => {
+        const span = document.createElement('span');
+        span.className = 'chip';
+        span.textContent = text;
+        meta.appendChild(span);
+      });
 
       card.append(title, route, meta);
 
@@ -1826,7 +2240,17 @@ HTML_PAGE = """
 
     async function fetchData() {
       try {
-        const res = await fetch('/data');
+        const selectedRadius = radiusSlider ? Math.round(Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, Number(radiusSlider.value) || MIN_RADIUS))) : undefined;
+        const qp = new URLSearchParams();
+        if (userLocation && typeof userLocation.latitude === 'number' && typeof userLocation.longitude === 'number') {
+          qp.set('lat', String(userLocation.latitude));
+          qp.set('lon', String(userLocation.longitude));
+        }
+        if (selectedRadius) {
+          qp.set('radius_nm', String(selectedRadius));
+        }
+        const qs = qp.toString() ? `?${qp.toString()}` : '';
+        const res = await fetch(`/data${qs}`);
         const data = await res.json();
 
         updated.textContent = data.updated_at
@@ -1835,11 +2259,10 @@ HTML_PAGE = """
 
         const entryCount = data.entries ? data.entries.length : 0;
 
-        if (data.location && typeof data.location.latitude === 'number' && typeof data.location.longitude === 'number') {
-          const latitude = data.location.latitude;
-          const longitude = data.location.longitude;
+        if (data.location && (typeof data.location.name === 'string' || (typeof data.location.latitude === 'number' && typeof data.location.longitude === 'number'))) {
+          const placeLabel = (data.location && typeof data.location.name === 'string' && data.location.name.trim()) ? data.location.name.trim() : 'Your area';
           const radiusNm = data.location.radius_nm;
-          places.textContent = `${entryCount} active flight${entryCount === 1 ? '' : 's'} · ${latitude.toFixed(3)}, ${longitude.toFixed(3)} · ${radiusNm} NM radius`;
+          places.textContent = `${entryCount} active flight${entryCount === 1 ? '' : 's'} · ${placeLabel} · ${radiusNm} NM radius`;
 
           if (radiusSlider && !isAdjustingRadius && document.activeElement !== radiusSlider) {
             const rounded = Math.round(Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, radiusNm)));
@@ -1858,7 +2281,8 @@ HTML_PAGE = """
           const newFlights = [];
 
           board.innerHTML = '';
-          data.entries.forEach((entry) => {
+          const filtered = data.entries.filter((entry) => showPrivate || entry.privacy !== 'private');
+          filtered.forEach((entry) => {
             const card = renderEntry(entry);
             board.appendChild(card);
 
@@ -1893,13 +2317,18 @@ HTML_PAGE = """
           }
 
           lastFlightSignatures = newSet;
+          // Update places count to reflect filtered list
+          const placeLabel = (data.location && typeof data.location.name === 'string' && data.location.name.trim()) ? data.location.name.trim() : 'Your area';
+          const radiusNm = data.location && data.location.radius_nm;
+          const filteredCount = filtered.length;
+          places.textContent = `${filteredCount} active flight${filteredCount === 1 ? '' : 's'} · ${placeLabel} · ${radiusNm} NM radius`;
         } else {
           const radiusText = data.location && typeof data.location.radius_nm === 'number'
             ? Math.round(data.location.radius_nm)
             : radiusSlider
               ? Number(radiusSlider.value)
               : 'current';
-          board.innerHTML = `<div id='empty-state'>No aircraft detected inside a ${radiusText} NM bubble right now. Keep this page open and we'll refresh automatically.</div>`;
+          board.innerHTML = `<div id='empty-state'>No aircraft inside ${radiusText} NM.</div>`;
           lastFlightSignatures.clear();
         }
 
@@ -1919,8 +2348,34 @@ HTML_PAGE = """
       }
     }
 
-    fetchData();
-    setInterval(fetchData, 5000);
+    initGeolocation();
+    // Private flights toggle
+    try {
+      const savedPref = localStorage.getItem('airtrack_show_private');
+      if (savedPref === 'false') showPrivate = false;
+    } catch (_) {}
+    if (privateToggle) {
+      const applyLabel = () => { privateToggle.textContent = showPrivate ? 'Hide Private' : 'Show Private'; };
+      applyLabel();
+      privateToggle.addEventListener('click', () => {
+        showPrivate = !showPrivate;
+        try { localStorage.setItem('airtrack_show_private', String(showPrivate)); } catch (_) {}
+        applyLabel();
+        // Refresh immediately to apply filter
+        fetchData();
+      });
+    }
+    if (locEnableBtn) {
+      locEnableBtn.addEventListener('click', requestPreciseLocation);
+    }
+    // As-simple-as-possible: trigger prompt on first user interaction anywhere
+    const onceClick = () => {
+      requestPreciseLocation();
+      window.removeEventListener('click', onceClick);
+    };
+    window.addEventListener('click', onceClick, { once: true, capture: true });
+    // Start cadence: location update, then data fetch after small offset
+    scheduleRefreshLoop();
   </script>
 </body>
 </html>
@@ -1928,10 +2383,42 @@ HTML_PAGE = """
 
 @app.route("/")
 def index():
-    return render_template_string(HTML_PAGE)
+    return render_template_string(HTML_PAGE, BUILD_VERSION=BUILD_VERSION)
+
+@app.get("/version")
+def version():
+    return jsonify({"version": BUILD_VERSION})
 
 @app.route("/data")
 def data():
+    # Allow per-user location via query params; fall back to GeoIP; else use shared snapshot
+    q_lat = request.args.get("lat")
+    q_lon = request.args.get("lon")
+    q_rad = request.args.get("radius_nm")
+
+    def _as_float(value):
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+
+    lat = _as_float(q_lat)
+    lon = _as_float(q_lon)
+    rad = _as_float(q_rad) or get_radius_nm()
+
+    if lat is None or lon is None:
+        # Try GeoIP lookup for public client IPs (no persistent storage)
+        client_ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
+        if client_ip and _is_public_ip(client_ip):
+            g_lat, g_lon = _geoip_lookup(client_ip)
+            if g_lat is not None and g_lon is not None:
+                lat, lon = g_lat, g_lon
+
+    if lat is not None and lon is not None:
+        snap = _produce_snapshot(lat, lon, rad)
+        return jsonify(snap)
+
+    # Default shared snapshot (server location)
     return jsonify(flight_data)
 
 
@@ -1945,6 +2432,18 @@ def update_radius():
     except (TypeError, ValueError):
         abort(400)
     return jsonify({"radius_nm": updated})
+
+
+@app.post("/api/user/location")
+def save_user_location():
+    # Accept payload for compatibility, but do not persist any per-user location.
+    payload = request.get_json(silent=True) or {}
+    try:
+        float(payload.get("latitude"))
+        float(payload.get("longitude"))
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "invalid payload"}), 400
+    return jsonify({"ok": True, "stored": False})
 
 
 @app.route("/track/<icao24>")

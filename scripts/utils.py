@@ -529,7 +529,11 @@ def _choose_aircraft_model(metadata: Dict[str, str], fr24_details: Dict[str, str
     return fr24_details.get("aircraft_info", "N/A")
 
 
-def compose_flight_record(ac: List[object]) -> Optional[Tuple[List[str], str]]:
+def compose_flight_record(
+    ac: List[object],
+    base_lat: Optional[float] = None,
+    base_lon: Optional[float] = None,
+) -> Optional[Tuple[List[str], str]]:
     icao24 = ac[0]
     callsign = (ac[1] or "").strip()
     origin_country = ac[2]
@@ -551,15 +555,18 @@ def compose_flight_record(ac: List[object]) -> Optional[Tuple[List[str], str]]:
     altitude_txt = _format_altitude(baro_alt)
     velocity_txt = _format_velocity(velocity)
     vertical_rate_txt = _format_vertical_rate(vertical_rate)
+    ref_lat = CFG["location"]["latitude"] if base_lat is None else float(base_lat)
+    ref_lon = CFG["location"]["longitude"] if base_lon is None else float(base_lon)
+
     distance_nm = _haversine_nm(
-        CFG["location"]["latitude"],
-        CFG["location"]["longitude"],
+        ref_lat,
+        ref_lon,
         latitude,
         longitude,
     )
     direction = _bearing_cardinal(
-        CFG["location"]["latitude"],
-        CFG["location"]["longitude"],
+        ref_lat,
+        ref_lon,
         latitude,
         longitude,
     )
